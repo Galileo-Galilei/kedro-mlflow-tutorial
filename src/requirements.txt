@@ -9,3 +9,11 @@ scikit-learn>=1.0.0,<2.0.0
 xgboost>=1.3.0,<2.0.0
 matplotlib>=3.5.0,<3.6.0
 keras-preprocessing==1.1.2
+
+# Pins added in December 2026 to keep this branch installable from scratch:
+# the upper bounds of these indirect dependencies were missing, and their recent
+# versions are not compatible anymore with the pinned versions above.
+protobuf<4  # mlflow==1.26.1 fails with protobuf>=4 ("cannot import name 'service'")
+setuptools<70  # mlflow==1.26.1 imports pkg_resources, removed from recent setuptools
+pyarrow<14  # datasets==1.2.1 uses pyarrow.PyExtensionType, removed from recent pyarrow
+numpy<2  # pandas<2 is not compatible with numpy 2
