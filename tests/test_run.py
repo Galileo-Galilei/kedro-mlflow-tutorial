@@ -34,9 +34,9 @@ def project_path(tmp_path, monkeypatch):
 
 def run(project_path: Path, pipeline: str, runtime_params: dict | None = None):
     with KedroSession.create(
-        project_path=project_path, runtime_params=runtime_params
+        project_path=project_path, extra_params=runtime_params
     ) as session:
-        session.run(pipeline_names=[pipeline])
+        session.run(pipeline_name=pipeline)
 
 
 def test_tutorial(project_path):
@@ -46,9 +46,9 @@ def test_tutorial(project_path):
     instances = pd.read_parquet(project_path / "data/03_primary/instances.parquet")
     assert "price" not in instances.columns
 
-    # 2. train: the inference pipeline is logged as a mlflow model
+    # 2. train: the inference pipeline is logged as a mlflow model in the run
     run(project_path, "training")
-    mlflow.set_tracking_uri(f"sqlite:///{(project_path / 'mlflow.db').as_posix()}")
+    mlflow.set_tracking_uri((project_path / "mlruns").as_uri())
     experiment = mlflow.get_experiment_by_name("kedro_mlflow_tutorial")
     (training_run,) = mlflow.search_runs(
         experiment_ids=[experiment.experiment_id], output_format="list"
@@ -60,14 +60,10 @@ def test_tutorial(project_path):
     client = mlflow.MlflowClient()
     assert len(client.get_metric_history(training_run.info.run_id, "train_loss")) > 1
     assert [a.path for a in client.list_artifacts(training_run.info.run_id)] == [
-        "feature_importance.png"
+        "feature_importance.png",
+        "shuttle_price_model",
     ]
-    (logged_model,) = mlflow.search_logged_models(
-        experiment_ids=[experiment.experiment_id], output_format="list"
-    )
-    assert logged_model.name == "shuttle_price_model"
-    assert logged_model.source_run_id == training_run.info.run_id
-    model_uri = f"models:/{logged_model.model_id}"
+    model_uri = f"runs:/{training_run.info.run_id}/shuttle_price_model"
 
     # 3. predict with the model from python, from the raw instances
     model = mlflow.pyfunc.load_model(model_uri)
@@ -81,7 +77,7 @@ def test_tutorial(project_path):
     assert (rounded["predicted_price"] % 100 == 0).all()
 
     # 4. the user app uses the model logged in mlflow...
-    run(project_path, "user_app", runtime_params={"model_uri": model_uri})
+    run(project_path, "user_app", runtime_params={"run_id": training_run.info.run_id})
     user_app_predictions = pd.read_csv(
         project_path / "data/08_reporting/user_app_predictions.csv"
     )

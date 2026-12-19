@@ -2,13 +2,9 @@ name: test
 
 on:
   push:
-    branches: [main]
+    branches: [main-kedro-0.19]
   pull_request:
-    branches: [main]
-  schedule:
-    # every monday: the tutorial must keep working with the latest releases
-    # of kedro, kedro-mlflow, mlflow and the other dependencies
-    - cron: "0 6 * * 1"
+    branches: [main-kedro-0.19]
   workflow_dispatch:
 
 jobs:
@@ -17,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

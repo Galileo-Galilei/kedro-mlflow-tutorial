@@ -3,15 +3,18 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [project]
-requires-python = ">=3.11"
+requires-python = ">=3.10"
 name = "kedro_mlflow_tutorial"
 readme = "README.md"
 dynamic = ["version"]
 dependencies = [
-    "kedro[pandera-pandas]>=1.9.0,<2.0.0",
-    "kedro-datasets[pandas-csvdataset, pandas-exceldataset, pandas-parquetdataset, matplotlib-matplotlibdataset, pickle-pickledataset, yaml-yamldataset]>=8.0.0",
-    "kedro-mlflow>=3.0.0,<4.0.0",
+    "kedro>=0.19.0,<0.20.0",
+    "kedro-datasets[pandas-csvdataset, pandas-exceldataset, pandas-parquetdataset, matplotlib-matplotlibdataset, pickle-pickledataset, yaml-yamldataset]>=7.0.0,<8.0.0",
+    "kedro-mlflow>=0.14.0,<0.15.0",
     "scikit-learn>=1.6.0,<2.0.0",
+    # the scoring server of mlflow 2.x ("mlflow models serve") uses the
+    # deprecated FastAPI.route, which fails with starlette>=1.0
+    "fastapi<0.131.0",
 ]
 
 [project.scripts]
@@ -37,7 +40,7 @@ namespaces = false
 [tool.kedro]
 package_name = "kedro_mlflow_tutorial"
 project_name = "kedro mlflow tutorial"
-kedro_init_version = "1.9.0"
+kedro_init_version = "0.19.15"
 tools = "['None']"
 example_pipeline = "False"
 source_dir = "src"
