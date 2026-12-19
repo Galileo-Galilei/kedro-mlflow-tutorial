@@ -17,6 +17,7 @@ INFERENCE_REQUIREMENTS = [
     "kedro-mlflow",
     "pandas",
     "scikit-learn",
+    "fastapi",  # pinned to a version compatible with the scoring server of mlflow 2.x
 ]
 
 
@@ -39,7 +40,7 @@ def register_pipelines() -> dict[str, Pipeline]:
         inference=inference_pipeline,
         input_name="instances",
         log_model_kwargs={
-            "name": "shuttle_price_model",
+            "artifact_path": "shuttle_price_model",
             "signature": "auto",
             # the inference pipeline calls the functions of this project:
             # ship its code with the model instead of requiring it to be installed

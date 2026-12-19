@@ -7,7 +7,6 @@
 companies:
   type: pandas.CSVDataset
   filepath: data/01_raw/companies.csv
-  validator: kedro_mlflow_tutorial.schemas.companies.RawCompaniesSchema
 
 reviews:
   type: pandas.CSVDataset
@@ -77,15 +76,15 @@ predictions:
 # USER APPLICATION
 ########################################################################
 
-# The whole inference pipeline, loaded from mlflow. Pass the uri of the model when
-# running the pipeline:
-# kedro run --pipelines=user_app --params=model_uri=models:/<model_id>
+# The whole inference pipeline, loaded from mlflow. Pass the id of the training run
+# when running the pipeline:
+# kedro run --pipeline=user_app --params=run_id=<run-id>
 pipeline_inference_model:
   type: kedro_mlflow.io.models.MlflowModelTrackingDataset
   flavor: mlflow.pyfunc
   pyfunc_workflow: python_model
-  load_args:
-    model_uri: ${runtime_params:model_uri,null}
+  artifact_path: shuttle_price_model
+  run_id: ${runtime_params:run_id,null}
 
 user_app_predictions:
   type: pandas.CSVDataset

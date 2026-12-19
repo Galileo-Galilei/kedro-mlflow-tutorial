@@ -1,4 +1,4 @@
-from kedro.pipeline import Node, Pipeline
+from kedro.pipeline import Pipeline, node
 
 from .nodes import predict_with_mlflow
 
@@ -6,7 +6,7 @@ from .nodes import predict_with_mlflow
 def create_pipeline(**kwargs) -> Pipeline:
     return Pipeline(
         [
-            Node(
+            node(
                 func=predict_with_mlflow,
                 inputs=["pipeline_inference_model", "instances"],
                 outputs="user_app_predictions",

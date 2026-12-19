@@ -10,7 +10,7 @@ The ``training`` and ``inference`` pipelines are then filtered from it with
 ``only_nodes_with_tags`` in ``pipeline_registry.py``.
 """
 
-from kedro.pipeline import Node, Pipeline
+from kedro.pipeline import Pipeline, node
 
 from . import nodes
 
@@ -22,21 +22,21 @@ SHARED = ["training", "inference"]
 def create_pipeline(**kwargs) -> Pipeline:
     preprocessing = Pipeline(
         [
-            Node(
+            node(
                 func=nodes.clean_instances,
                 inputs="instances",
                 outputs="cleaned_instances",
                 name="clean_instances",
                 tags=SHARED,
             ),
-            Node(
+            node(
                 func=nodes.encode_cancellation_policy,
                 inputs=["cleaned_instances", "cancellation_policy_mapping"],
                 outputs="encoded_instances",
                 name="encode_cancellation_policy",
                 tags=SHARED,
             ),
-            Node(
+            node(
                 func=nodes.fit_preprocessor,
                 inputs=[
                     "encoded_instances",
@@ -47,7 +47,7 @@ def create_pipeline(**kwargs) -> Pipeline:
                 name="fit_preprocessor",
                 tags=TRAINING,
             ),
-            Node(
+            node(
                 func=nodes.apply_preprocessor,
                 inputs=["preprocessor", "encoded_instances"],
                 outputs="features",
@@ -59,14 +59,14 @@ def create_pipeline(**kwargs) -> Pipeline:
 
     training = Pipeline(
         [
-            Node(
+            node(
                 func=nodes.prepare_target,
                 inputs="labels",
                 outputs="target",
                 name="prepare_target",
                 tags=TRAINING,
             ),
-            Node(
+            node(
                 func=nodes.split_data,
                 inputs=[
                     "features",
@@ -78,21 +78,21 @@ def create_pipeline(**kwargs) -> Pipeline:
                 name="split_data",
                 tags=TRAINING,
             ),
-            Node(
+            node(
                 func=nodes.train_model,
                 inputs=["x_train", "y_train", "params:hyperparameters"],
                 outputs=["regressor", "train_loss", "validation_loss"],
                 name="train_model",
                 tags=TRAINING,
             ),
-            Node(
+            node(
                 func=nodes.evaluate_model,
                 inputs=["regressor", "x_test", "y_test"],
                 outputs="metrics",
                 name="evaluate_model",
                 tags=TRAINING,
             ),
-            Node(
+            node(
                 func=nodes.plot_feature_importance,
                 inputs=["regressor", "x_test", "y_test", "params:random_state"],
                 outputs="feature_importance",
@@ -104,14 +104,14 @@ def create_pipeline(**kwargs) -> Pipeline:
 
     inference = Pipeline(
         [
-            Node(
+            node(
                 func=nodes.predict,
                 inputs=["regressor", "features"],
                 outputs="log_price",
                 name="predict",
                 tags=INFERENCE,
             ),
-            Node(
+            node(
                 func=nodes.format_predictions,
                 inputs=["instances", "log_price", "params:price_rounding"],
                 outputs="predictions",
