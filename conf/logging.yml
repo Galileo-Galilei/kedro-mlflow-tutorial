@@ -39,5 +39,8 @@ loggers:
   kedro_mlflow_tutorial:
     level: INFO
 
+  kedro_mlflow:
+    level: INFO
+
 root:
   handlers: [rich, info_file_handler]

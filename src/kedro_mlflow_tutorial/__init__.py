@@ -1,4 +1,3 @@
-"""kedro mlflow tutorial
-"""
+"""kedro mlflow tutorial"""
 
 __version__ = "0.1"

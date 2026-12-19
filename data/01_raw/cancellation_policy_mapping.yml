@@ -1,0 +1,5 @@
+# How restrictive each cancellation policy is. This is business knowledge, shared
+# by the training and the inference pipelines.
+flexible: 0
+moderate: 1
+strict: 2

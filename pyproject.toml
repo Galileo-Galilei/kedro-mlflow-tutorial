@@ -8,33 +8,16 @@ name = "kedro_mlflow_tutorial"
 readme = "README.md"
 dynamic = ["version"]
 dependencies = [
-    "ipython>=8.10",
-    "jupyterlab>=3.0",
-    "notebook",
-    "kedro[jupyter,pandera-pandas]~=1.9.0",
-    "kedro-datasets[pandas-csvdataset, pandas-exceldataset, pandas-parquetdataset, plotly-plotlydataset, plotly-jsondataset, matplotlib-matplotlibdataset]>=3.0",
-    "kedro-viz>=6.7.0",
-    "scikit-learn~=1.9.1",
-    "seaborn~=0.12.1"
+    "kedro[pandera-pandas]>=1.9.0,<2.0.0",
+    "kedro-datasets[pandas-csvdataset, pandas-exceldataset, pandas-parquetdataset, matplotlib-matplotlibdataset, pickle-pickledataset, yaml-yamldataset]>=8.0.0",
+    "kedro-mlflow>=3.0.0,<4.0.0",
+    "scikit-learn>=1.6.0,<2.0.0",
 ]
 
 [project.scripts]
 "kedro-mlflow-tutorial" = "kedro_mlflow_tutorial.__main__:main"
 
 [project.entry-points."kedro.hooks"]
-
-[project.optional-dependencies]
-docs = [
-    "docutils<0.21",
-    "sphinx>=5.3,<7.3",
-    "sphinx_rtd_theme==2.0.0",
-    "nbsphinx==0.8.1",
-    "sphinx-autodoc-typehints==1.20.2",
-    "sphinx_copybutton==0.5.2",
-    "ipykernel>=5.3, <7.0",
-    "Jinja2<3.2.0",
-    "myst-parser>=1.0,<2.1"
-]
 
 [dependency-groups]
 dev = [

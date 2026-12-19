@@ -1,43 +1,8 @@
-# Here you can define all your data sets by using simple YAML syntax.
-#
-# Documentation for this file format can be found in "The Data Catalog"
-# Link: https://docs.kedro.org/en/stable/data/data_catalog.html
-#
-# We support interacting with a variety of data stores including local file systems, cloud, network and HDFS
-#
-# An example data set definition can look as follows:
-#
-#bikes:
-#  type: pandas.CSVDataset
-#  filepath: "data/01_raw/bikes.csv"
-#
-#weather:
-#  type: spark.SparkDataset
-#  filepath: s3a://your_bucket/data/01_raw/weather*
-#  file_format: csv
-#  credentials: dev_s3
-#  load_args:
-#    header: True
-#    inferSchema: True
-#  save_args:
-#    sep: '|'
-#    header: True
-#
-#scooters:
-#  type: pandas.SQLTableDataset
-#  credentials: scooters_credentials
-#  table_name: scooters
-#  load_args:
-#    index_col: ['name']
-#    columns: ['name', 'gear']
-#  save_args:
-#    if_exists: 'replace'
-#    # if_exists: 'fail'
-#    # if_exists: 'append'
-#
-# The Data Catalog supports being able to reference the same file using two different Dataset implementations
-# (transcoding), templating and a way to reuse arguments that are frequently repeated. See more here:
-# https://docs.kedro.org/en/stable/data/data_catalog.html
+# Documentation for this file format: https://docs.kedro.org/en/stable/catalog-data/data_catalog/
+
+########################################################################
+# ETL APPLICATION
+########################################################################
 
 companies:
   type: pandas.CSVDataset
@@ -54,44 +19,74 @@ shuttles:
   load_args:
     engine: openpyxl
 
-preprocessed_companies:
+raw_table:
   type: pandas.ParquetDataset
-  filepath: data/02_intermediate/preprocessed_companies.parquet
+  filepath: data/02_intermediate/raw_table.parquet
 
-preprocessed_shuttles:
+# the input of the ml application: what the end user sends to get a prediction
+instances:
   type: pandas.ParquetDataset
-  filepath: data/02_intermediate/preprocessed_shuttles.parquet
+  filepath: data/03_primary/instances.parquet
 
-model_input_table:
+labels:
   type: pandas.ParquetDataset
-  filepath: data/03_primary/model_input_table.parquet
+  filepath: data/03_primary/labels.parquet
+
+########################################################################
+# ML APPLICATION
+########################################################################
+
+# Shared between training and inference, so it must be persisted in the catalog
+# (not a MemoryDataset): kedro-mlflow logs it with the model.
+cancellation_policy_mapping:
+  type: yaml.YAMLDataset
+  filepath: data/01_raw/cancellation_policy_mapping.yml
+
+# Fitted by the training pipeline and reused by the inference pipeline, so it must
+# be persisted in the catalog: kedro-mlflow logs it with the model.
+preprocessor:
+  type: pickle.PickleDataset
+  filepath: data/06_models/preprocessor.pkl
 
 regressor:
   type: pickle.PickleDataset
-  filepath: data/06_models/regressor.pickle
-  versioned: true
+  filepath: data/06_models/regressor.pkl
 
-shuttle_passenger_capacity_plot_exp:
-  type: plotly.PlotlyDataset
-  filepath: data/08_reporting/shuttle_passenger_capacity_plot_exp.json
-  versioned: true
-  plotly_args:
-    type: bar
-    fig:
-      x: shuttle_type
-      y: passenger_capacity
-      orientation: h
-    layout:
-      xaxis_title: Shuttles
-      yaxis_title: Average passenger capacity
-      title: Shuttle Passenger capacity
+# Metrics and plots of the training, logged in the mlflow run
+train_loss:
+  type: kedro_mlflow.io.metrics.MlflowMetricHistoryDataset
 
-shuttle_passenger_capacity_plot_go:
-  type: plotly.JSONDataset
-  filepath: data/08_reporting/shuttle_passenger_capacity_plot_go.json
-  versioned: true
+validation_loss:
+  type: kedro_mlflow.io.metrics.MlflowMetricHistoryDataset
 
-dummy_confusion_matrix:
-  type: matplotlib.MatplotlibDataset
-  filepath: data/08_reporting/dummy_confusion_matrix.png
-  versioned: true
+metrics:
+  type: kedro_mlflow.io.metrics.MlflowMetricsHistoryDataset
+
+feature_importance:
+  type: kedro_mlflow.io.artifacts.MlflowArtifactDataset
+  dataset:
+    type: matplotlib.MatplotlibDataset
+    filepath: data/08_reporting/feature_importance.png
+
+# Output of the inference pipeline when it is run with kedro
+predictions:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/predictions.csv
+
+########################################################################
+# USER APPLICATION
+########################################################################
+
+# The whole inference pipeline, loaded from mlflow. Pass the uri of the model when
+# running the pipeline:
+# kedro run --pipelines=user_app --params=model_uri=models:/<model_id>
+pipeline_inference_model:
+  type: kedro_mlflow.io.models.MlflowModelTrackingDataset
+  flavor: mlflow.pyfunc
+  pyfunc_workflow: python_model
+  load_args:
+    model_uri: ${runtime_params:model_uri,null}
+
+user_app_predictions:
+  type: pandas.CSVDataset
+  filepath: data/08_reporting/user_app_predictions.csv

@@ -1,0 +1,38 @@
+# Feature engineering
+numeric_features:
+  - engines
+  - passenger_capacity
+  - crew
+  - company_rating
+  - total_fleet_count
+  - review_scores_rating
+  - review_scores_comfort
+  - review_scores_amenities
+  - review_scores_trip
+  - review_scores_crew
+  - review_scores_location
+  - review_scores_price
+  - number_of_reviews
+  - reviews_per_month
+  - cancellation_policy # encoded with cancellation_policy_mapping.yml
+categorical_features:
+  - shuttle_type
+  - engine_type
+  - engine_vendor
+  - d_check_complete
+  - moon_clearance_complete
+  - iata_approved
+
+# Training
+test_size: 0.2
+random_state: 3
+hyperparameters:
+  learning_rate: 0.1
+  max_iter: 500
+  validation_fraction: 0.1
+  n_iter_no_change: 10
+  random_state: 3
+
+# Post processing: number of decimals of the predicted price.
+# As a parameter of the inference pipeline, it can be changed at prediction time.
+price_rounding: 2

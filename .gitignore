@@ -21,6 +21,17 @@ data/**
 !data/01_raw/companies.csv
 !data/01_raw/reviews.csv
 !data/01_raw/shuttles.xlsx
+!data/01_raw/cancellation_policy_mapping.yml
+
+# ignore the default mlflow tracking store of kedro-mlflow (artifacts go to mlruns/)
+mlflow.db
+
+# ignore kedro telemetry consent
+.telemetry
+
+# not versioned on purpose: the tutorial is tested every week with the latest
+# versions of its dependencies
+uv.lock
 
 # ignore kedro-viz metadata
 .viz
