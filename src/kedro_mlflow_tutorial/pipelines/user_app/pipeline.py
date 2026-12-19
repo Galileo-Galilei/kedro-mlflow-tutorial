@@ -1,18 +1,17 @@
-from kedro.pipeline import Pipeline, node
+from kedro.pipeline import Node, Pipeline
 
-from kedro_mlflow_tutorial.pipelines.user_app.business_logic import predict_with_mlflow
+from .nodes import predict_with_mlflow
 
 
-def create_user_app_pipeline(**kwargs):
-    pipeline_user_app = Pipeline(
+def create_pipeline(**kwargs) -> Pipeline:
+    return Pipeline(
         [
-            node(
+            Node(
                 func=predict_with_mlflow,
-                inputs=dict(model="pipeline_inference_model", data="instances"),
-                outputs="predictions",
-                tags="user_app",
+                inputs=["pipeline_inference_model", "instances"],
+                outputs="user_app_predictions",
+                name="predict_with_mlflow",
+                tags=["user_app"],
             )
         ]
     )
-
-    return pipeline_user_app

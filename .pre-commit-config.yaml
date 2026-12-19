@@ -1,26 +1,15 @@
-exclude: ^kedro_mlflow/template/project/run.py$
+exclude: ^data/
 repos:
-    - repo: https://github.com/psf/black
-      rev: 21.5b1
-      hooks:
-          - id: black
-            language_version: python3.8
-            additional_dependencies: ['click==7.1.2']
-    - repo: https://github.com/timothycrosley/isort
-      rev: 5.6.4
-      hooks:
-          - id: isort
-    - repo: https://gitlab.com/pycqa/flake8
-      rev: 3.8.4
-      hooks:
-          - id: flake8
-    - repo: https://github.com/pre-commit/pre-commit-hooks
-      rev: v3.3.0
-      hooks:
-          - id: check-merge-conflict
-          - id: debug-statements
-          - id: end-of-file-fixer
-          - id: mixed-line-ending
-            args: [--fix=lf]
-          - id: trailing-whitespace
-            args: [--markdown-linebreak-ext=md]
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.12.12
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]

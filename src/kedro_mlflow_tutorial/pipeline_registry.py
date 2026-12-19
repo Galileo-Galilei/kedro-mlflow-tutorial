@@ -1,54 +1,60 @@
 """Project pipelines."""
-from platform import python_version
-from typing import Dict
+
+from importlib.metadata import version
+from pathlib import Path
 
 from kedro.pipeline import Pipeline
 from kedro_mlflow.pipeline import pipeline_ml_factory
 
-from kedro_mlflow_tutorial import __version__ as PROJECT_VERSION
-from kedro_mlflow_tutorial.pipelines.etl_app.pipeline import create_etl_pipeline
-from kedro_mlflow_tutorial.pipelines.ml_app.pipeline import create_ml_pipeline
-from kedro_mlflow_tutorial.pipelines.user_app.pipeline import create_user_app_pipeline
+from kedro_mlflow_tutorial.pipelines import etl_app, ml_app, user_app
+
+# The libraries needed to load the model and predict with it, pinned to the
+# versions used at training time. They are logged with the model, so that it can
+# be served in a fresh environment.
+INFERENCE_REQUIREMENTS = [
+    "kedro",
+    "kedro-datasets",
+    "kedro-mlflow",
+    "pandas",
+    "scikit-learn",
+]
 
 
-def register_pipelines() -> Dict[str, Pipeline]:
+def register_pipelines() -> dict[str, Pipeline]:
     """Register the project's pipelines.
 
     Returns:
-        A mapping from a pipeline name to a ``Pipeline`` object.
+        A mapping from pipeline names to ``Pipeline`` objects.
     """
-
-    etl_pipeline = create_etl_pipeline()
-    etl_instances_pipeline = etl_pipeline.only_nodes_with_tags("etl_instances")
-    etl_labels_pipeline = etl_pipeline.only_nodes_with_tags("etl_labels")
-
-    ml_pipeline = create_ml_pipeline()
+    etl_pipeline = etl_app.create_pipeline()
+    ml_pipeline = ml_app.create_pipeline()
     inference_pipeline = ml_pipeline.only_nodes_with_tags("inference")
-    training_pipeline_ml = pipeline_ml_factory(
+
+    # Bind the training and the inference pipelines: at the end of each run of the
+    # training pipeline, kedro-mlflow logs the inference pipeline as a mlflow model,
+    # with all the artifacts created by the training it needs (the preprocessor,
+    # the model, the cancellation policy mapping).
+    training_pipeline = pipeline_ml_factory(
         training=ml_pipeline.only_nodes_with_tags("training"),
         inference=inference_pipeline,
         input_name="instances",
-        log_model_kwargs=dict(
-            artifact_path="kedro_mlflow_tutorial",
-            conda_env={
-                "python": python_version(),
-                "build_dependencies": ["pip"],
-                "dependencies": [f"kedro_mlflow_tutorial=={PROJECT_VERSION}"],
-            },
-            signature="auto",
-        ),
+        log_model_kwargs={
+            "name": "shuttle_price_model",
+            "signature": "auto",
+            # the inference pipeline calls the functions of this project:
+            # ship its code with the model instead of requiring it to be installed
+            "code_paths": [str(Path(__file__).parent)],
+            "pip_requirements": [
+                f"{lib}=={version(lib)}" for lib in INFERENCE_REQUIREMENTS
+            ],
+        },
     )
 
-    user_app_pipeline = create_user_app_pipeline()
-
     return {
-        "etl_instances": etl_instances_pipeline,
-        "etl_labels": etl_labels_pipeline,
-        "training": training_pipeline_ml,
+        "etl_instances": etl_pipeline.only_nodes_with_tags("etl_instances"),
+        "etl_labels": etl_pipeline.only_nodes_with_tags("etl_labels"),
+        "training": training_pipeline,
         "inference": inference_pipeline,
-        "user_app": user_app_pipeline,
-        "__default__": etl_instances_pipeline
-        + etl_labels_pipeline
-        + inference_pipeline
-        + user_app_pipeline,
+        "user_app": user_app.create_pipeline(),
+        "__default__": etl_pipeline,
     }

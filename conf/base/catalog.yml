@@ -1,91 +1,92 @@
-# Here you can define all your data sets by using simple YAML syntax.
-#
-# Documentation for this file format can be found in "The Data Catalog"
-# Link: https://kedro.readthedocs.io/en/stable/05_data/01_data_catalog.html
+# Documentation for this file format: https://docs.kedro.org/en/stable/catalog-data/data_catalog/
 
-#### ETL
+########################################################################
+# ETL APPLICATION
+########################################################################
+
+companies:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/companies.csv
+  validator: kedro_mlflow_tutorial.schemas.companies.RawCompaniesSchema
+
+reviews:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/reviews.csv
+
+shuttles:
+  type: pandas.ExcelDataset
+  filepath: data/01_raw/shuttles.xlsx
+  load_args:
+    engine: openpyxl
+
+raw_table:
+  type: pandas.ParquetDataset
+  filepath: data/02_intermediate/raw_table.parquet
+
+# the input of the ml application: what the end user sends to get a prediction
 instances:
-  type: pickle.PickleDataSet
-  filepath: data/01_raw/instances_${huggingface_split}.pkl
+  type: pandas.ParquetDataset
+  filepath: data/03_primary/instances.parquet
 
 labels:
-  type: pickle.PickleDataSet
-  filepath: data/01_raw/labels_${huggingface_split}.pkl
+  type: pandas.ParquetDataset
+  filepath: data/03_primary/labels.parquet
 
+########################################################################
+# ML APPLICATION
+########################################################################
 
+# Shared between training and inference, so it must be persisted in the catalog
+# (not a MemoryDataset): kedro-mlflow logs it with the model.
+cancellation_policy_mapping:
+  type: yaml.YAMLDataset
+  filepath: data/01_raw/cancellation_policy_mapping.yml
 
-#### TRAINING
-english_stopwords:
-  type: yaml.YAMLDataSet
-  filepath: data/01_raw/stopwords.yml
+# Fitted by the training pipeline and reused by the inference pipeline, so it must
+# be persisted in the catalog: kedro-mlflow logs it with the model.
+preprocessor:
+  type: pickle.PickleDataset
+  filepath: data/06_models/preprocessor.pkl
 
-label_encoder:
-  type: pickle.PickleDataSet
-  filepath: data/06_models/label_encoder.pkl
+regressor:
+  type: pickle.PickleDataset
+  filepath: data/06_models/regressor.pkl
 
-keras_tokenizer:
-  type: pickle.PickleDataSet
-  filepath: data/06_models/keras_tokenizer.pkl
+# Metrics and plots of the training, logged in the mlflow run
+train_loss:
+  type: kedro_mlflow.io.metrics.MlflowMetricHistoryDataset
 
+validation_loss:
+  type: kedro_mlflow.io.metrics.MlflowMetricHistoryDataset
 
-x_train:
-  type: pickle.PickleDataSet
-  filepath: data/04_feature/x_train.pkl
+metrics:
+  type: kedro_mlflow.io.metrics.MlflowMetricsHistoryDataset
 
-x_test:
-  type: pickle.PickleDataSet
-  filepath: data/04_feature/x_test.pkl
+feature_importance:
+  type: kedro_mlflow.io.artifacts.MlflowArtifactDataset
+  dataset:
+    type: matplotlib.MatplotlibDataset
+    filepath: data/08_reporting/feature_importance.png
 
-y_train:
-  type: pickle.PickleDataSet
-  filepath: data/04_feature/y_train.pkl
+# Output of the inference pipeline when it is run with kedro
+predictions:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/predictions.csv
 
-y_test:
-  type: pickle.PickleDataSet
-  filepath: data/04_feature/y_test.pkl
+########################################################################
+# USER APPLICATION
+########################################################################
 
-xgb_model:
-  type: pickle.PickleDataSet
-  filepath: data/06_models/xgb_model.pkl
-
-xgb_train_auc:
-  type: kedro_mlflow.io.metrics.MlflowMetricHistoryDataSet
-  save_args:
-    mode: list
-
-xgb_eval_auc:
-  type: kedro_mlflow.io.metrics.MlflowMetricHistoryDataSet
-  save_args:
-    mode: list
-
-xgb_train_logloss:
-  type: kedro_mlflow.io.metrics.MlflowMetricHistoryDataSet
-  save_args:
-    mode: list
-
-xgb_eval_logloss:
-  type: kedro_mlflow.io.metrics.MlflowMetricHistoryDataSet
-  save_args:
-    mode: list
-
-
-
-xgb_feature_importance:
-  type: kedro_mlflow.io.artifacts.MlflowArtifactDataSet
-  data_set:
-    type: matplotlib.MatplotlibWriter
-    filepath: data\08_reporting\xgb_feature_importance.png
-
-
-#### USER_APP
-
+# The whole inference pipeline, loaded from mlflow. Pass the uri of the model when
+# running the pipeline:
+# kedro run --pipelines=user_app --params=model_uri=models:/<model_id>
 pipeline_inference_model:
-  type: kedro_mlflow.io.models.MlflowModelLoggerDataSet
+  type: kedro_mlflow.io.models.MlflowModelTrackingDataset
   flavor: mlflow.pyfunc
   pyfunc_workflow: python_model
-  artifact_path: kedro_mlflow_tutorial
-  run_id: ${run_id_to_serve}
+  load_args:
+    model_uri: ${runtime_params:model_uri,null}
 
-predictions:
-  type: pickle.PickleDataSet
-  filepath: data/07_model_output/predictions_${huggingface_split}.pkl
+user_app_predictions:
+  type: pandas.CSVDataset
+  filepath: data/08_reporting/user_app_predictions.csv

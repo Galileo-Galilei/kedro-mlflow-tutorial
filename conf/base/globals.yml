@@ -1,2 +1,0 @@
-huggingface_split: train # train, test, unsupervised
-run_id_to_serve: put_your_own #
