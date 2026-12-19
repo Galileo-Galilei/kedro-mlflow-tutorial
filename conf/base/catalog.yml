@@ -1,91 +1,97 @@
 # Here you can define all your data sets by using simple YAML syntax.
 #
 # Documentation for this file format can be found in "The Data Catalog"
-# Link: https://kedro.readthedocs.io/en/stable/05_data/01_data_catalog.html
+# Link: https://docs.kedro.org/en/stable/data/data_catalog.html
+#
+# We support interacting with a variety of data stores including local file systems, cloud, network and HDFS
+#
+# An example data set definition can look as follows:
+#
+#bikes:
+#  type: pandas.CSVDataset
+#  filepath: "data/01_raw/bikes.csv"
+#
+#weather:
+#  type: spark.SparkDataset
+#  filepath: s3a://your_bucket/data/01_raw/weather*
+#  file_format: csv
+#  credentials: dev_s3
+#  load_args:
+#    header: True
+#    inferSchema: True
+#  save_args:
+#    sep: '|'
+#    header: True
+#
+#scooters:
+#  type: pandas.SQLTableDataset
+#  credentials: scooters_credentials
+#  table_name: scooters
+#  load_args:
+#    index_col: ['name']
+#    columns: ['name', 'gear']
+#  save_args:
+#    if_exists: 'replace'
+#    # if_exists: 'fail'
+#    # if_exists: 'append'
+#
+# The Data Catalog supports being able to reference the same file using two different Dataset implementations
+# (transcoding), templating and a way to reuse arguments that are frequently repeated. See more here:
+# https://docs.kedro.org/en/stable/data/data_catalog.html
 
-#### ETL
-instances:
-  type: pickle.PickleDataSet
-  filepath: data/01_raw/instances_${huggingface_split}.pkl
+companies:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/companies.csv
+  validator: kedro_mlflow_tutorial.schemas.companies.RawCompaniesSchema
 
-labels:
-  type: pickle.PickleDataSet
-  filepath: data/01_raw/labels_${huggingface_split}.pkl
+reviews:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/reviews.csv
 
+shuttles:
+  type: pandas.ExcelDataset
+  filepath: data/01_raw/shuttles.xlsx
+  load_args:
+    engine: openpyxl
 
+preprocessed_companies:
+  type: pandas.ParquetDataset
+  filepath: data/02_intermediate/preprocessed_companies.parquet
 
-#### TRAINING
-english_stopwords:
-  type: yaml.YAMLDataSet
-  filepath: data/01_raw/stopwords.yml
+preprocessed_shuttles:
+  type: pandas.ParquetDataset
+  filepath: data/02_intermediate/preprocessed_shuttles.parquet
 
-label_encoder:
-  type: pickle.PickleDataSet
-  filepath: data/06_models/label_encoder.pkl
+model_input_table:
+  type: pandas.ParquetDataset
+  filepath: data/03_primary/model_input_table.parquet
 
-keras_tokenizer:
-  type: pickle.PickleDataSet
-  filepath: data/06_models/keras_tokenizer.pkl
+regressor:
+  type: pickle.PickleDataset
+  filepath: data/06_models/regressor.pickle
+  versioned: true
 
+shuttle_passenger_capacity_plot_exp:
+  type: plotly.PlotlyDataset
+  filepath: data/08_reporting/shuttle_passenger_capacity_plot_exp.json
+  versioned: true
+  plotly_args:
+    type: bar
+    fig:
+      x: shuttle_type
+      y: passenger_capacity
+      orientation: h
+    layout:
+      xaxis_title: Shuttles
+      yaxis_title: Average passenger capacity
+      title: Shuttle Passenger capacity
 
-x_train:
-  type: pickle.PickleDataSet
-  filepath: data/04_feature/x_train.pkl
+shuttle_passenger_capacity_plot_go:
+  type: plotly.JSONDataset
+  filepath: data/08_reporting/shuttle_passenger_capacity_plot_go.json
+  versioned: true
 
-x_test:
-  type: pickle.PickleDataSet
-  filepath: data/04_feature/x_test.pkl
-
-y_train:
-  type: pickle.PickleDataSet
-  filepath: data/04_feature/y_train.pkl
-
-y_test:
-  type: pickle.PickleDataSet
-  filepath: data/04_feature/y_test.pkl
-
-xgb_model:
-  type: pickle.PickleDataSet
-  filepath: data/06_models/xgb_model.pkl
-
-xgb_train_auc:
-  type: kedro_mlflow.io.metrics.MlflowMetricHistoryDataSet
-  save_args:
-    mode: list
-
-xgb_eval_auc:
-  type: kedro_mlflow.io.metrics.MlflowMetricHistoryDataSet
-  save_args:
-    mode: list
-
-xgb_train_logloss:
-  type: kedro_mlflow.io.metrics.MlflowMetricHistoryDataSet
-  save_args:
-    mode: list
-
-xgb_eval_logloss:
-  type: kedro_mlflow.io.metrics.MlflowMetricHistoryDataSet
-  save_args:
-    mode: list
-
-
-
-xgb_feature_importance:
-  type: kedro_mlflow.io.artifacts.MlflowArtifactDataSet
-  data_set:
-    type: matplotlib.MatplotlibWriter
-    filepath: data\08_reporting\xgb_feature_importance.png
-
-
-#### USER_APP
-
-pipeline_inference_model:
-  type: kedro_mlflow.io.models.MlflowModelLoggerDataSet
-  flavor: mlflow.pyfunc
-  pyfunc_workflow: python_model
-  artifact_path: kedro_mlflow_tutorial
-  run_id: ${run_id_to_serve}
-
-predictions:
-  type: pickle.PickleDataSet
-  filepath: data/07_model_output/predictions_${huggingface_split}.pkl
+dummy_confusion_matrix:
+  type: matplotlib.MatplotlibDataset
+  filepath: data/08_reporting/dummy_confusion_matrix.png
+  versioned: true

@@ -4,25 +4,29 @@
 # ignore all local configuration
 conf/local/**
 !conf/local/.gitkeep
-.telemetry
 
 # ignore potentially sensitive credentials files
 conf/**/*credentials*
 
 # ignore everything in the following folders
 data/**
-logs/**
 
 # except their sub-folders
 !data/**/
-!logs/**/
 
 # also keep all .gitkeep files
 !.gitkeep
 
 # also keep the example dataset
-!data/01_raw/iris.csv
+!data/01_raw/companies.csv
+!data/01_raw/reviews.csv
+!data/01_raw/shuttles.xlsx
 
+# ignore kedro-viz metadata
+.viz
+
+# ignore file based logs
+*.log
 
 ##########################
 # Common files
@@ -129,10 +133,6 @@ target/
 # Jupyter Notebook
 .ipynb_checkpoints
 
-# IPython
-.ipython/profile_default/history.sqlite
-.ipython/profile_default/startup/README
-
 # pyenv
 .python-version
 
@@ -144,7 +144,6 @@ celerybeat-schedule
 
 # Environments
 .env
-.envrc
 .venv
 env/
 venv/
@@ -158,11 +157,5 @@ venv.bak/
 # mypy
 .mypy_cache/
 
-notebooks/debug.py
-
-*.log
+# mlflow local runs
 mlruns/*
-.vscode
-
-conf/debug/
-notebooks/

@@ -19,9 +19,6 @@
 #
 import re
 
-from kedro.framework.cli.utils import find_stylesheets
-from recommonmark.transform import AutoStructify
-
 from kedro_mlflow_tutorial import __version__ as release
 
 # -- Project information -----------------------------------------------------
@@ -48,13 +45,12 @@ extensions = [
     "sphinx.ext.doctest",
     "sphinx.ext.todo",
     "sphinx.ext.coverage",
-    "sphinx.ext.mathjax",
     "sphinx.ext.ifconfig",
     "sphinx.ext.viewcode",
     "sphinx.ext.mathjax",
     "nbsphinx",
-    "recommonmark",
     "sphinx_copybutton",
+    "myst_parser",
 ]
 
 # enable autosummary plugin (table of contents for modules/classes/class
@@ -77,7 +73,7 @@ master_doc = "index"
 #
 # This is also used if you do content translation via gettext catalogs.
 # Usually you set "language" from the command line for these cases.
-language = None
+language = "en"
 
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
@@ -116,6 +112,9 @@ html_static_path = ["_static"]
 # html_sidebars = {}
 
 html_show_sourcelink = False
+
+# Removes, from all docs, the copyright footer.
+html_show_copyright = False
 
 # -- Options for HTMLHelp output ---------------------------------------------
 
@@ -220,9 +219,3 @@ def skip(app, what, name, obj, skip, options):
 def setup(app):
     app.connect("autodoc-process-docstring", autodoc_process_docstring)
     app.connect("autodoc-skip-member", skip)
-    # add Kedro stylesheets
-    for stylesheet in find_stylesheets():
-        app.add_css_file(stylesheet)
-    # enable rendering RST tables in Markdown
-    app.add_config_value("recommonmark_config", {"enable_eval_rst": True}, True)
-    app.add_transform(AutoStructify)
