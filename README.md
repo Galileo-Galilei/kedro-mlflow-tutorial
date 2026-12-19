@@ -6,6 +6,19 @@
 
 This tutorial assumes the user is familiar with Kedro. We will refer to a `kedro>=0.16.5, <0.17.0` project template files (e.g. `catalog.yml`, `pipeline.py` and `hooks.py`).
 
+> [!IMPORTANT]
+> This branch is **frozen** for `kedro>=0.16.5, <0.17.0`: it only receives fixes to stay installable. The tutorial for the latest Kedro version lives on the [`main`](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/tree/main) branch.
+
+There is one branch per Kedro version, each with a working tutorial:
+
+| Branch | Kedro | kedro-mlflow | mlflow | Python |
+|---|---|---|---|---|
+| [`main`](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/tree/main) | `>=1.0, <2.0` | `>=3.0, <4.0` | `3.x` | `>=3.11` |
+| [`main-kedro-0.19`](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/tree/main-kedro-0.19) | `>=0.19, <0.20` | `0.14.x` | `2.x` | `3.11` |
+| [`main-kedro-0.18`](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/tree/main-kedro-0.18) | `>=0.18, <0.19` | `0.11.x` | `1.26.1` | `3.9` |
+| [`main-kedro-0.17`](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/tree/main-kedro-0.17) | `0.17.7` | `0.8.1` | `1.26.1` | `3.8` |
+| [`main-kedro-0.16`](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/tree/main-kedro-0.16) | `0.16.6` | `0.4.1` | `1.26.1` | `3.8` |
+
 ### Goal of the tutorial
 
 This tutorial shows how to use [kedro-mlflow plugin](https://github.com/Galileo-Galilei/kedro-mlflow) as a mlops framework.
@@ -30,12 +43,14 @@ cd kedro-mlflow-tutorial
 2. Install dependencies:
 
 ```bash
-conda create -n kedro_mlflow_tutorial python=3.7
+conda create -n kedro_mlflow_tutorial python=3.8
 conda activate kedro_mlflow_tutorial
 pip install -e src
 ```
 
 *Note: You don't need to call ``kedro mlflow init`` command as you do in a freshly created repo since the ``mlflow.yml`` is already pre-configured.*
+
+*Note: the dependencies of this branch are pinned to versions released when it was written. Some upper bounds were added in December 2026 so that it still installs from scratch (see `src/requirements.txt`). It is tested with Python 3.8.*
 
 ## Project components
 
@@ -49,7 +64,7 @@ You can find [many notebooks on Kaggle](https://www.kaggle.com/lakshmi25npathi/i
 
 ### Folder architecture
 
-The project is divided into 3 applications (i.e. subfolders in the [src/kedro_mlflow_tutorial/pipelines](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/tree/main/src/kedro_mlflow_tutorial/pipelines)). The reasons for such a division is detailed in [kedro-mlflow's documentation]():
+The project is divided into 3 applications (i.e. subfolders in the [src/kedro_mlflow_tutorial/pipelines](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/tree/main-kedro-0.16/src/kedro_mlflow_tutorial/pipelines)). The reasons for such a division is detailed in [kedro-mlflow's documentation]():
 
 - etl: This app contains 2 pipelines:
   - `etl_instances`: this pipeline creates the "instances" dataset, which is the input of the ml app. The ``instances`` dataset represent the raw data any user of your ml pipeline should send you. In practice this is a business object (here, raw text), not something that requires heavy preprocessing from your user.
@@ -65,16 +80,16 @@ The project is divided into 3 applications (i.e. subfolders in the [src/kedro_ml
 
 ### Create the instances and labels datasets
 
-To create the ``instances`` and ``labels`` datasets, run the [etl pipelines](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main/src/kedro_mlflow_tutorial/pipelines/etl_app/pipeline.py#L9):
+To create the ``instances`` and ``labels`` datasets, run the [etl pipelines](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main-kedro-0.16/src/kedro_mlflow_tutorial/pipelines/etl_app/pipeline.py#L9):
 
 ```bash
 kedro run --pipeline=etl_instances
 kedro run --pipeline=etl_labels
 ```
 
-Since they are [persisted in the ``catalog.yml`` file](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main/conf/base/catalog.yml#L7), you will be able to reuse them afterwards.
+Since they are [persisted in the ``catalog.yml`` file](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main-kedro-0.16/conf/base/catalog.yml#L7), you will be able to reuse them afterwards.
 
-*Note: You can [change the *huggingface_split* parameters in `globals.yml`](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main/conf/base/globals.yml#L1) and rerun the pipelines to create test data.*
+*Note: You can [change the *huggingface_split* parameters in `globals.yml`](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main-kedro-0.16/conf/base/globals.yml#L1) and rerun the pipelines to create test data.*
 
 ### Pipeline packaging and autologging
 
@@ -82,9 +97,9 @@ Since they are [persisted in the ``catalog.yml`` file](https://github.com/Galile
 
 The key part is to convert your ``training`` pipeline from a [``Pipeline`` kedro object](https://kedro.readthedocs.io/en/0.16.6/kedro.pipeline.Pipeline.html) to a [``PipelineML`` kedro-mlflow object]((https://kedro-mlflow.readthedocs.io/en/stable/source/07_python_objects/03_Pipelines.html)).
 
-This can be [done in the ``hooks.py`` file](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main/src/kedro_mlflow_tutorial/hooks.py#L60) thanks to the ``pipeline_ml_factory`` helper function.
+This can be [done in the ``hooks.py`` file](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main-kedro-0.16/src/kedro_mlflow_tutorial/hooks.py#L60) thanks to the ``pipeline_ml_factory`` helper function.
 
-The [``register_pipeline`` hook of the``hooks.py``](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main/src/kedro_mlflow_tutorial/hooks.py#L45) looks like this (below snippet is slightly simplified for readability):
+The [``register_pipeline`` hook of the``hooks.py``](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main-kedro-0.16/src/kedro_mlflow_tutorial/hooks.py#L45) looks like this (below snippet is slightly simplified for readability):
 
 ```python
 from kedro_mlflow_tutorial.pipelines.ml_app.pipeline import create_ml_pipeline
@@ -134,8 +149,8 @@ The ml application (which contains both the ``training`` and ``inference`` pipel
 
 You can encounter the following use cases:
 
-- a [**preprocessing node which performs deterministic operations with no parameters**](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main/src/kedro_mlflow_tutorial/pipelines/ml_app/pipeline.py#L46) (lowerize text, remove punctuation...). Tag theses nodes as ``["training", "inference"]`` to ensure it will be used in both pipelines.
-- a [**preprocessing node which performs deterministic operations with shared parameters**](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main/src/kedro_mlflow_tutorial/pipelines/ml_app/pipeline.py#L52) between inference and training (e.g remove stopwords which exist in a given file). Tag such nodes as ``["training", "inference"]`` to ensure it will be used in both pipelines, and persist the shared parameters in the ``catalog.yml``:
+- a [**preprocessing node which performs deterministic operations with no parameters**](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main-kedro-0.16/src/kedro_mlflow_tutorial/pipelines/ml_app/pipeline.py#L46) (lowerize text, remove punctuation...). Tag theses nodes as ``["training", "inference"]`` to ensure it will be used in both pipelines.
+- a [**preprocessing node which performs deterministic operations with shared parameters**](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main-kedro-0.16/src/kedro_mlflow_tutorial/pipelines/ml_app/pipeline.py#L52) between inference and training (e.g remove stopwords which exist in a given file). Tag such nodes as ``["training", "inference"]`` to ensure it will be used in both pipelines, and persist the shared parameters in the ``catalog.yml``:
 
 ```yaml
 # catalog.yml
@@ -145,7 +160,7 @@ english_stopwords:
   filepath: data/01_raw/stopwords.yml  # <- This must be a local path, no matter what is your mlflow storage (S3 or other)
 ```
 
-- a [**preprocessing node which produces an object fitted on data**](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main/src/kedro_mlflow_tutorial/pipelines/ml_app/pipeline.py#L70) which will be reused to apply the processing to data. Some examples can be a tokenizer, an encoder, a vectorizer, and obviously the machine learning model itself... Such operations must absolutely be splitted in two different nodes:
+- a [**preprocessing node which produces an object fitted on data**](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main-kedro-0.16/src/kedro_mlflow_tutorial/pipelines/ml_app/pipeline.py#L70) which will be reused to apply the processing to data. Some examples can be a tokenizer, an encoder, a vectorizer, and obviously the machine learning model itself... Such operations must absolutely be splitted in two different nodes:
   - a ``fit_object`` (the name does not matter) node which creates the object. It will be tagged as ``["training"]`` only because the object must not be refitted on new data. This object must be persisted in the ``catalog.yml`` for further reuse.
 
   ```yaml
@@ -157,8 +172,8 @@ english_stopwords:
     ```
 
   - a ``transform_data`` (the name does not matter) node which applies the object to the data. It will be tagged as ``["training", "inference"]`` because it need to be applied in both pipelines.
-- Some [**training specific operations**](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main/src/kedro_mlflow_tutorial/pipelines/ml_app/pipeline.py#L87) (split between train and test datasets, hyperparameter tuning...) which are tagged as ``["training"]`` only.
-- Some [**post analysis after model training**](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main/src/kedro_mlflow_tutorial/pipelines/ml_app/pipeline.py#L112) to assess its performance. Since they are not used in inference, you can tag these nodes as ``["training"]``. You can still log them as artifacts to make comparison between runs easier:
+- Some [**training specific operations**](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main-kedro-0.16/src/kedro_mlflow_tutorial/pipelines/ml_app/pipeline.py#L87) (split between train and test datasets, hyperparameter tuning...) which are tagged as ``["training"]`` only.
+- Some [**post analysis after model training**](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main-kedro-0.16/src/kedro_mlflow_tutorial/pipelines/ml_app/pipeline.py#L112) to assess its performance. Since they are not used in inference, you can tag these nodes as ``["training"]``. You can still log them as artifacts to make comparison between runs easier:
 
 ```yaml
 # catalog.yml
@@ -267,7 +282,7 @@ pipeline_inference_model:
 
 Then you can reuse it in a node to predict with this model which is the entire inference pipeline at the time you launched the training.
 
-An example is [given in the user_app folder](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main/src/kedro_mlflow_tutorial/pipelines/user_app/pipeline.py#L6).
+An example is [given in the user_app folder](https://github.com/Galileo-Galilei/kedro-mlflow-tutorial/blob/main-kedro-0.16/src/kedro_mlflow_tutorial/pipelines/user_app/pipeline.py#L6).
 
 To try it out, rerun the ``etl_instances`` pipeline with the globals parameter ``huggingface_split: test`` to create test data, then run the user_app pipeline to see the predictions. Enjoy modifying the ``user_app`` to add your own monitoring!
 

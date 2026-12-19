@@ -9,3 +9,12 @@ scikit-learn==0.23.2
 xgboost==1.2.0
 matplotlib==3.3.4
 keras-preprocessing==1.1.2
+
+# Pins added in December 2026 to keep this branch installable from scratch:
+# the upper bounds of these indirect dependencies were missing, and their recent
+# versions are not compatible anymore with the pinned versions above.
+protobuf<4  # mlflow==1.26.1 fails with protobuf>=4 ("cannot import name 'service'")
+setuptools<70  # mlflow==1.26.1 imports pkg_resources, removed from recent setuptools
+pyarrow<14  # datasets==1.2.1 uses pyarrow.PyExtensionType, removed from recent pyarrow
+numpy<1.24  # pandas==0.25.3 uses np.bool, removed in numpy 1.24
+werkzeug<3  # flask 2.x (used by mlflow models serve and kedro-viz) imports werkzeug.urls.url_quote, removed in werkzeug 3
